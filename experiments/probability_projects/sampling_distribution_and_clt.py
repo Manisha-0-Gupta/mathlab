@@ -139,7 +139,15 @@ def plot_sampling_distributions(results, population_name):
     fig.suptitle(f"{population_name}:Sampling Distribution", fontsize=15, y=0.995)
 
     fig.tight_layout(rect=[0, 0, 1, 0.96], h_pad=3)
+
+    fig.savefig(
+        OUTPUT_DIR / f"{population_name.lower()}_sampling.png",
+        dpi=200,
+        bbox_inches="tight",
+    )
+
     plt.show()
+    plt.close(fig)
 
 
 # -------------------------------------------------
@@ -179,7 +187,15 @@ def plot_standardized_distributions(standardized_results, population_name):
     )
 
     fig.tight_layout(rect=[0, 0, 1, 0.97], h_pad=3)
+
+    fig.savefig(
+        OUTPUT_DIR / f"{population_name.lower()}_standardized.png",
+        dpi=200,
+        bbox_inches="tight",
+    )
+
     plt.show()
+    plt.close(fig)
 
 
 # --------------------------------------------------------
