@@ -1,11 +1,11 @@
 """
-Sampling Distributions and Central Limit Theorem
+Sampling Distributions and the Central Limit Theorem
 
 Populations:
 
     1. Unifrom(0,1)
     2. Exponential(rate=1)
-    3.Bernoulli(p=0.3)
+    3. Bernoulli(p=0.3)
 
 Objective:
     Observe how the sampling distributions of sample means
@@ -13,13 +13,23 @@ Objective:
 
 """
 
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
 rng = np.random.default_rng(42)
 
-SAMPLE_LST = [5, 10, 30, 100, 500]
+SAMPLE_SIZES = [5, 10, 30, 100, 500]
 REPETITIONS = 10_000
+
+OUTPUT_DIR = (
+    Path(__file__).resolve().parents[2]
+    / "docs"
+    / "probability_projects"
+    / "images"
+    / "clt"
+)
 
 # -------------------------------------------------------------------------------------------------------
 # POPULATION PARAMETERS
@@ -69,11 +79,6 @@ def generate_sample_means(sampler, sample_lst, repetitions, rng):
     return results
 
 
-results = {}
-
-for name, sampler in SAMPLERS.items():
-    results[name] = generate_sample_means(sampler, SAMPLE_LST, REPETITIONS, rng)
-
 # --------------------------------------------------------
 # STANDARDIZE SAMPLE MEANS
 # ------------------------------------------------------
@@ -98,15 +103,6 @@ def standardize_all_sample_sizes(results, mean, std, sample_sizes):
 
     return standardized_results
 
-
-# standardize every populations at every sample size
-
-standardized_results = {}
-
-for name, parameters in DISTRIBUTIONS.items():
-    standardized_results[name] = standardize_all_sample_sizes(
-        results[name], parameters["mean"], parameters["std"], SAMPLE_LST
-    )
 
 # ----------------------------------------------------
 # std normal pdf
@@ -166,13 +162,9 @@ def plot_standardized_distributions(standardized_results, population_name):
     for ax, n in zip(axes, sample_sizes):
         z = standardized_results[n]
 
-        print(f"\n{population_name},n = {n}")
-        print("Mean:", z.mean())
-        print("Standard deviation:", z.std())
+        ax.hist(z, bins=40, density=True, alpha=0.7, label="Empirical Distribution")
 
-        ax.hist(z, bins=40, density=True, alpha=0.7, label="Empirical distribution")
-
-        ax.plot(z_values, pdf_values, "r--", label="Standard Normal PDf")
+        ax.plot(z_values, pdf_values, "r--", label="Standard Normal PDF")
 
         ax.set_title(f"Sample Size = {n}", pad=8)
         ax.set_ylabel("Probability Density")
@@ -191,20 +183,11 @@ def plot_standardized_distributions(standardized_results, population_name):
 
 
 # --------------------------------------------------------
-def calculate_metrices(z_scores):
+def calculate_metrics(z_scores):
     z_mean = z_scores.mean()
     z_std = z_scores.std()
 
     return {"z_mean": z_mean, "z_std": z_std}
-
-
-result_metrices = {}
-
-for name in standardized_results:
-    result_metrices[name] = {}
-
-    for n in SAMPLE_LST:
-        result_metrices[name][n] = calculate_metrices(standardized_results[name][n])
 
 
 def display_metrics(result_metrices):
@@ -223,12 +206,36 @@ def display_metrics(result_metrices):
 # VISUALIZE RESULTS
 # ------------------------------------------------------
 def main():
-    display_metrics(result_metrices)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    results = {}
+
+    for name, sampler in SAMPLERS.items():
+        results[name] = generate_sample_means(sampler, SAMPLE_SIZES, REPETITIONS, rng)
+
+    standardized_results = {}
+
+    for name, parameters in DISTRIBUTIONS.items():
+        standardized_results[name] = standardize_all_sample_sizes(
+            results[name], parameters["mean"], parameters["std"], SAMPLE_SIZES
+        )
+
+    result_metrics = {}
+
+    for name in standardized_results:
+        result_metrics[name] = {}
+        for n in SAMPLE_SIZES:
+            result_metrics[name][n] = calculate_metrics(standardized_results[name][n])
+
+    display_metrics(result_metrics)
 
     for name, result in results.items():
         plot_sampling_distributions(result, name)
+
     for name, distribution_results in standardized_results.items():
         plot_standardized_distributions(distribution_results, name)
+
+    print(f"\nAll figures saved to:\n{OUTPUT_DIR}")
 
 
 if __name__ == "__main__":
